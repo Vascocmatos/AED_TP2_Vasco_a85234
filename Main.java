@@ -28,7 +28,14 @@ public class Main {
 
         Scanner sc = new Scanner(System.in);
         Leitura leitura = new Leitura();
-        ListaPessoas pessoas = leitura.leitura(nomeFicheiro);
+        ListaPessoas pessoas;
+        try {
+            pessoas = leitura.leitura(nomeFicheiro);
+        } catch (IOException e) {
+            System.err.println("Erro ao ler o ficheiro binário: " + e.getMessage());
+            sc.close();
+            return;
+        }
         Genero genero;
 
         try {

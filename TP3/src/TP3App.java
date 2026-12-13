@@ -1,13 +1,10 @@
 import Pessoas.ListaPessoas;
 import Pessoas.Pessoa;
+import R_W.Leitura;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.io.DataInputStream;
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.util.Locale;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
@@ -25,6 +22,7 @@ public class TP3App extends JFrame {
     private final JTextField caminhoFicheiro = new JTextField();
     private final JLabel estado = new JLabel("Seleciona um ficheiro binário do TP2.");
     private final TabelaPessoasModel modeloTabela = new TabelaPessoasModel();
+    private final Leitura leitura = new Leitura();
 
     public TP3App() {
         super("TP3 - Gestão de registos");
@@ -78,10 +76,10 @@ public class TP3App extends JFrame {
         }
 
         try {
-            ListaPessoas carregadas = lerFicheiroBinario(new File(caminho));
+            ListaPessoas carregadas = leitura.leitura(caminho);
             modeloTabela.setPessoas(carregadas);
             estado.setText(carregadas.tamanho() + " registo(s) carregado(s).");
-        } catch (IOException | IllegalArgumentException e) {
+        } catch (IOException e) {
             estado.setText("Não foi possível carregar o ficheiro.");
             JOptionPane.showMessageDialog(
                     this,
@@ -89,37 +87,6 @@ public class TP3App extends JFrame {
                     "Erro ao carregar",
                     JOptionPane.ERROR_MESSAGE);
         }
-    }
-
-    private ListaPessoas lerFicheiroBinario(File ficheiro) throws IOException {
-        ListaPessoas pessoas = new ListaPessoas();
-
-        try (DataInputStream entrada = new DataInputStream(new FileInputStream(ficheiro))) {
-            int numeroRegisto = 0;
-            while (entrada.available() > 0) {
-                numeroRegisto++;
-
-                try {
-                    String nome = entrada.readUTF();
-                    int dia = entrada.readUnsignedByte();
-                    int mes = entrada.readUnsignedByte();
-                    int ano = entrada.readUnsignedShort();
-                    int numero = entrada.readInt();
-                    String dataNascimento = String.format(
-                            Locale.ROOT, "%02d/%02d/%04d", dia, mes, ano);
-
-                    pessoas.adicionarPessoa(new Pessoa(
-                            nome, dataNascimento, Integer.toString(numero)));
-                } catch (IllegalArgumentException e) {
-                    throw new IOException(
-                            "Dados inválidos no registo " + numeroRegisto + ": "
-                                    + e.getMessage(),
-                            e);
-                }
-            }
-        }
-
-        return pessoas;
     }
 
     public static void main(String[] args) {
