@@ -45,6 +45,11 @@ public class ListaPessoas {
                 Comparator.nullsFirst(String.CASE_INSENSITIVE_ORDER)));
     }
 
+    public void ordenarPorDataNascimento() {
+        Collections.sort(pessoas, Comparator.comparing(
+                pessoa -> DataNascimento.converter(pessoa.getDataNascimento())));
+    }
+
     public boolean removerPessoa(Pessoa pessoa) {
         return pessoas.remove(pessoa);
     }

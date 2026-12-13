@@ -4,10 +4,14 @@ import Pessoas.Pessoa;
 import R_W.Leitura;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.io.IOException;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
@@ -42,15 +46,32 @@ public class TP3App extends JFrame {
         JButton adicionar = new JButton("Adicionar pessoa");
         adicionar.addActionListener(evento -> adicionarPessoa());
 
+        JButton ordenar = new JButton("Ordenar por nome");
+        ordenar.addActionListener(evento -> ordenarPorNome());
+
+        JButton ordenarData = new JButton("Ordenar por data de nascimento");
+        ordenarData.addActionListener(evento -> ordenarPorDataNascimento());
+
         JPanel controlos = new JPanel(new BorderLayout(8, 8));
         controlos.add(new JLabel("Ficheiro de dados:"), BorderLayout.WEST);
         controlos.add(caminhoFicheiro, BorderLayout.CENTER);
 
-        JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        botoes.add(escolherFicheiro);
-        botoes.add(carregar);
-        botoes.add(adicionar);
-        controlos.add(botoes, BorderLayout.EAST);
+        JPanel botoesFicheiro = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        botoesFicheiro.add(escolherFicheiro);
+        botoesFicheiro.add(carregar);
+        controlos.add(botoesFicheiro, BorderLayout.EAST);
+
+        JPanel acoesLista = new JPanel();
+        acoesLista.setLayout(new BoxLayout(acoesLista, BoxLayout.Y_AXIS));
+        acoesLista.setBorder(BorderFactory.createTitledBorder("Ações"));
+        prepararBotaoAcao(adicionar);
+        prepararBotaoAcao(ordenar);
+        prepararBotaoAcao(ordenarData);
+        acoesLista.add(adicionar);
+        acoesLista.add(Box.createVerticalStrut(8));
+        acoesLista.add(ordenar);
+        acoesLista.add(Box.createVerticalStrut(8));
+        acoesLista.add(ordenarData);
 
         JTable tabela = new JTable(modeloTabela);
         tabela.setFillsViewportHeight(true);
@@ -59,6 +80,7 @@ public class TP3App extends JFrame {
         conteudo.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         conteudo.add(controlos, BorderLayout.NORTH);
         conteudo.add(new JScrollPane(tabela), BorderLayout.CENTER);
+        conteudo.add(acoesLista, BorderLayout.EAST);
         conteudo.add(estado, BorderLayout.SOUTH);
 
         setContentPane(conteudo);
@@ -161,6 +183,29 @@ public class TP3App extends JFrame {
         }
     }
 
+    private void ordenarPorNome() {
+        modeloTabela.ordenarPorNome();
+        if (modeloTabela.getRowCount() > 1) {
+            alteracoesNaoGuardadas = true;
+        }
+        estado.setText("Lista ordenada por nome. Total: "
+                + modeloTabela.getRowCount() + ".");
+    }
+
+    private void ordenarPorDataNascimento() {
+        modeloTabela.ordenarPorDataNascimento();
+        if (modeloTabela.getRowCount() > 1) {
+            alteracoesNaoGuardadas = true;
+        }
+        estado.setText("Lista ordenada por data de nascimento. Total: "
+                + modeloTabela.getRowCount() + ".");
+    }
+
+    private void prepararBotaoAcao(JButton botao) {
+        botao.setAlignmentX(Component.LEFT_ALIGNMENT);
+        botao.setMaximumSize(new Dimension(220, botao.getPreferredSize().height));
+    }
+
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> new TP3App().setVisible(true));
     }
@@ -178,6 +223,16 @@ public class TP3App extends JFrame {
             int linha = pessoas.tamanho();
             pessoas.adicionarPessoa(pessoa);
             fireTableRowsInserted(linha, linha);
+        }
+
+        public void ordenarPorNome() {
+            pessoas.ordenarPorNome();
+            fireTableDataChanged();
+        }
+
+        public void ordenarPorDataNascimento() {
+            pessoas.ordenarPorDataNascimento();
+            fireTableDataChanged();
         }
 
         @Override
