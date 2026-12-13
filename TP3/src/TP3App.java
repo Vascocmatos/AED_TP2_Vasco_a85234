@@ -1,9 +1,11 @@
+import Pessoas.DataNascimento;
 import Pessoas.ListaPessoas;
 import Pessoas.Pessoa;
 import R_W.Leitura;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.io.IOException;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -23,6 +25,7 @@ public class TP3App extends JFrame {
     private final JLabel estado = new JLabel("Seleciona um ficheiro binário do TP2.");
     private final TabelaPessoasModel modeloTabela = new TabelaPessoasModel();
     private final Leitura leitura = new Leitura();
+    private boolean alteracoesNaoGuardadas;
 
     public TP3App() {
         super("TP3 - Gestão de registos");
@@ -36,6 +39,9 @@ public class TP3App extends JFrame {
         JButton carregar = new JButton("Carregar");
         carregar.addActionListener(evento -> carregarFicheiro());
 
+        JButton adicionar = new JButton("Adicionar pessoa");
+        adicionar.addActionListener(evento -> adicionarPessoa());
+
         JPanel controlos = new JPanel(new BorderLayout(8, 8));
         controlos.add(new JLabel("Ficheiro de dados:"), BorderLayout.WEST);
         controlos.add(caminhoFicheiro, BorderLayout.CENTER);
@@ -43,6 +49,7 @@ public class TP3App extends JFrame {
         JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         botoes.add(escolherFicheiro);
         botoes.add(carregar);
+        botoes.add(adicionar);
         controlos.add(botoes, BorderLayout.EAST);
 
         JTable tabela = new JTable(modeloTabela);
@@ -75,9 +82,22 @@ public class TP3App extends JFrame {
             return;
         }
 
+        if (alteracoesNaoGuardadas) {
+            int substituir = JOptionPane.showConfirmDialog(
+                    this,
+                    "Carregar outro ficheiro vai descartar as pessoas adicionadas. Continuar?",
+                    "Alterações por guardar",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE);
+            if (substituir != JOptionPane.YES_OPTION) {
+                return;
+            }
+        }
+
         try {
             ListaPessoas carregadas = leitura.leitura(caminho);
             modeloTabela.setPessoas(carregadas);
+            alteracoesNaoGuardadas = false;
             estado.setText(carregadas.tamanho() + " registo(s) carregado(s).");
         } catch (IOException e) {
             estado.setText("Não foi possível carregar o ficheiro.");
@@ -86,6 +106,58 @@ public class TP3App extends JFrame {
                     e.getMessage(),
                     "Erro ao carregar",
                     JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void adicionarPessoa() {
+        JTextField nome = new JTextField();
+        JTextField dataNascimento = new JTextField();
+        JTextField numero = new JTextField();
+
+        JPanel formulario = new JPanel(new GridLayout(0, 2, 8, 8));
+        formulario.add(new JLabel("Nome completo:"));
+        formulario.add(nome);
+        formulario.add(new JLabel("Data de nascimento (DD/MM/AAAA):"));
+        formulario.add(dataNascimento);
+        formulario.add(new JLabel("Número:"));
+        formulario.add(numero);
+
+        while (true) {
+            int opcao = JOptionPane.showConfirmDialog(
+                    this,
+                    formulario,
+                    "Adicionar pessoa",
+                    JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.PLAIN_MESSAGE);
+            if (opcao != JOptionPane.OK_OPTION) {
+                return;
+            }
+
+            try {
+                String nomeCompleto = nome.getText().trim();
+                if (nomeCompleto.isEmpty()) {
+                    throw new IllegalArgumentException("O nome não pode estar vazio.");
+                }
+
+                String data = dataNascimento.getText().trim();
+                DataNascimento.converter(data);
+
+                String identificador = numero.getText().trim();
+                Integer.parseInt(identificador);
+
+                Pessoa pessoa = new Pessoa(nomeCompleto, data, identificador);
+                modeloTabela.adicionarPessoa(pessoa);
+                alteracoesNaoGuardadas = true;
+                estado.setText("Pessoa adicionada (ainda não gravada). Total: "
+                        + modeloTabela.getRowCount() + ".");
+                return;
+            } catch (IllegalArgumentException e) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Não foi possível adicionar a pessoa: " + e.getMessage(),
+                        "Dados inválidos",
+                        JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
 
@@ -100,6 +172,12 @@ public class TP3App extends JFrame {
         public void setPessoas(ListaPessoas pessoas) {
             this.pessoas = pessoas;
             fireTableDataChanged();
+        }
+
+        public void adicionarPessoa(Pessoa pessoa) {
+            int linha = pessoas.tamanho();
+            pessoas.adicionarPessoa(pessoa);
+            fireTableRowsInserted(linha, linha);
         }
 
         @Override
