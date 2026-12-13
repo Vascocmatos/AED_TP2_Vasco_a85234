@@ -1,6 +1,8 @@
 import Pessoas.DataNascimento;
+import Pessoas.Genero;
 import Pessoas.ListaPessoas;
 import Pessoas.Pessoa;
+import R_W.Escrita;
 import R_W.Leitura;
 
 import java.awt.BorderLayout;
@@ -8,7 +10,11 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -19,7 +25,9 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
 import javax.swing.JTable;
+import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.table.AbstractTableModel;
@@ -28,13 +36,19 @@ public class TP3App extends JFrame {
     private final JTextField caminhoFicheiro = new JTextField();
     private final JLabel estado = new JLabel("Seleciona um ficheiro binário do TP2.");
     private final TabelaPessoasModel modeloTabela = new TabelaPessoasModel();
+    private final TabelaPessoasModel modeloMulheres = new TabelaPessoasModel();
+    private final TabelaPessoasModel modeloHomens = new TabelaPessoasModel();
+    private final TabelaPessoasModel modeloNaoClassificadas = new TabelaPessoasModel();
+    private final JTabbedPane vistas = new JTabbedPane();
     private final Leitura leitura = new Leitura();
     private boolean alteracoesNaoGuardadas;
+    private Genero genero;
+    private Path ficheiroCarregado;
 
     public TP3App() {
         super("TP3 - Gestão de registos");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(850, 500);
+        setSize(1100, 600);
         setLocationRelativeTo(null);
 
         JButton escolherFicheiro = new JButton("Procurar...");
@@ -52,6 +66,12 @@ public class TP3App extends JFrame {
         JButton ordenarData = new JButton("Ordenar por data de nascimento");
         ordenarData.addActionListener(evento -> ordenarPorDataNascimento());
 
+        JButton separar = new JButton("Separar por género");
+        separar.addActionListener(evento -> separarPorGenero());
+
+        JButton exportar = new JButton("Exportar...");
+        exportar.addActionListener(evento -> exportarDados());
+
         JPanel controlos = new JPanel(new BorderLayout(8, 8));
         controlos.add(new JLabel("Ficheiro de dados:"), BorderLayout.WEST);
         controlos.add(caminhoFicheiro, BorderLayout.CENTER);
@@ -67,19 +87,45 @@ public class TP3App extends JFrame {
         prepararBotaoAcao(adicionar);
         prepararBotaoAcao(ordenar);
         prepararBotaoAcao(ordenarData);
+        prepararBotaoAcao(separar);
+        prepararBotaoAcao(exportar);
         acoesLista.add(adicionar);
         acoesLista.add(Box.createVerticalStrut(8));
         acoesLista.add(ordenar);
         acoesLista.add(Box.createVerticalStrut(8));
         acoesLista.add(ordenarData);
+        acoesLista.add(Box.createVerticalStrut(8));
+        acoesLista.add(separar);
+        acoesLista.add(Box.createVerticalGlue());
+        acoesLista.add(exportar);
 
-        JTable tabela = new JTable(modeloTabela);
-        tabela.setFillsViewportHeight(true);
+        JTable tabelaTodos = new JTable(modeloTabela);
+        JTable tabelaMulheres = new JTable(modeloMulheres);
+        JTable tabelaHomens = new JTable(modeloHomens);
+        JTable tabelaNaoClassificadas = new JTable(modeloNaoClassificadas);
+        tabelaTodos.setFillsViewportHeight(true);
+        tabelaMulheres.setFillsViewportHeight(true);
+        tabelaHomens.setFillsViewportHeight(true);
+        tabelaNaoClassificadas.setFillsViewportHeight(true);
+
+        JScrollPane vistaMulheres = new JScrollPane(tabelaMulheres);
+        vistaMulheres.setBorder(BorderFactory.createTitledBorder("Mulheres"));
+        JScrollPane vistaHomens = new JScrollPane(tabelaHomens);
+        vistaHomens.setBorder(BorderFactory.createTitledBorder("Homens"));
+        JSplitPane tabelasGenero = new JSplitPane(
+                JSplitPane.HORIZONTAL_SPLIT, vistaMulheres, vistaHomens);
+        tabelasGenero.setResizeWeight(0.5);
+
+        vistas.addTab("Todos", new JScrollPane(tabelaTodos));
+        vistas.addTab("Mulheres e homens", tabelasGenero);
+        vistas.addTab("Não classificados", new JScrollPane(tabelaNaoClassificadas));
+        vistas.setEnabledAt(1, false);
+        vistas.setEnabledAt(2, false);
 
         JPanel conteudo = new JPanel(new BorderLayout(8, 8));
         conteudo.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         conteudo.add(controlos, BorderLayout.NORTH);
-        conteudo.add(new JScrollPane(tabela), BorderLayout.CENTER);
+        conteudo.add(vistas, BorderLayout.CENTER);
         conteudo.add(acoesLista, BorderLayout.EAST);
         conteudo.add(estado, BorderLayout.SOUTH);
 
@@ -119,6 +165,8 @@ public class TP3App extends JFrame {
         try {
             ListaPessoas carregadas = leitura.leitura(caminho);
             modeloTabela.setPessoas(carregadas);
+            limparSeparacao();
+            ficheiroCarregado = Paths.get(caminho).toAbsolutePath().normalize();
             alteracoesNaoGuardadas = false;
             estado.setText(carregadas.tamanho() + " registo(s) carregado(s).");
         } catch (IOException e) {
@@ -168,10 +216,15 @@ public class TP3App extends JFrame {
                 Integer.parseInt(identificador);
 
                 Pessoa pessoa = new Pessoa(nomeCompleto, data, identificador);
+                if (genero != null) {
+                    genero.adicionarPessoa(pessoa);
+                }
                 modeloTabela.adicionarPessoa(pessoa);
+                atualizarTabelasGenero();
                 alteracoesNaoGuardadas = true;
                 estado.setText("Pessoa adicionada (ainda não gravada). Total: "
-                        + modeloTabela.getRowCount() + ".");
+                        + modeloTabela.getRowCount() + "."
+                        + (genero == null ? "" : " Separação atualizada."));
                 return;
             } catch (IllegalArgumentException e) {
                 JOptionPane.showMessageDialog(
@@ -185,6 +238,7 @@ public class TP3App extends JFrame {
 
     private void ordenarPorNome() {
         modeloTabela.ordenarPorNome();
+        atualizarSeparacao();
         if (modeloTabela.getRowCount() > 1) {
             alteracoesNaoGuardadas = true;
         }
@@ -194,11 +248,213 @@ public class TP3App extends JFrame {
 
     private void ordenarPorDataNascimento() {
         modeloTabela.ordenarPorDataNascimento();
+        atualizarSeparacao();
         if (modeloTabela.getRowCount() > 1) {
             alteracoesNaoGuardadas = true;
         }
         estado.setText("Lista ordenada por data de nascimento. Total: "
                 + modeloTabela.getRowCount() + ".");
+    }
+
+    private void separarPorGenero() {
+        try {
+            Genero separacao = new Genero();
+            separacao.organizar(modeloTabela.getPessoas());
+            genero = separacao;
+            atualizarTabelasGenero();
+            vistas.setEnabledAt(1, true);
+            vistas.setEnabledAt(2, true);
+            vistas.setSelectedIndex(1);
+            estado.setText("Separação concluída: "
+                    + genero.getMulheres().tamanho() + " mulheres, "
+                    + genero.getHomens().tamanho() + " homens e "
+                    + genero.getNaoClassificadas().tamanho()
+                    + " não classificados.");
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    e.getMessage(),
+                    "Erro ao separar registos",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void exportarDados() {
+        if (genero == null) {
+            separarPorGenero();
+            if (genero == null) {
+                return;
+            }
+        }
+
+        JTextField pasta = new JTextField(Paths.get("output").toString(), 24);
+        JTextField todos = new JTextField("todos.bin", 24);
+        JTextField mulheres = new JTextField("mulheres.bin", 24);
+        JTextField homens = new JTextField("homens.bin", 24);
+
+        JPanel pastaDestino = new JPanel(new BorderLayout(8, 0));
+        pastaDestino.add(pasta, BorderLayout.CENTER);
+        JButton procurarPasta = new JButton("Procurar...");
+        procurarPasta.addActionListener(evento -> escolherPasta(pasta));
+        pastaDestino.add(procurarPasta, BorderLayout.EAST);
+
+        JPanel formulario = new JPanel(new GridLayout(0, 2, 8, 8));
+        formulario.add(new JLabel("Pasta destino:"));
+        formulario.add(pastaDestino);
+        formulario.add(new JLabel("Ficheiro completo:"));
+        formulario.add(todos);
+        formulario.add(new JLabel("Ficheiro de mulheres:"));
+        formulario.add(mulheres);
+        formulario.add(new JLabel("Ficheiro de homens:"));
+        formulario.add(homens);
+
+        while (true) {
+            int opcao = JOptionPane.showConfirmDialog(
+                    this,
+                    formulario,
+                    "Exportar registos",
+                    JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.PLAIN_MESSAGE);
+            if (opcao != JOptionPane.OK_OPTION) {
+                return;
+            }
+
+            try {
+                Path pastaExportacao = obterPastaDestino(pasta);
+                Path destinoTodos = pastaExportacao.resolve(obterNomeFicheiro(todos));
+                Path destinoMulheres = pastaExportacao.resolve(obterNomeFicheiro(mulheres));
+                Path destinoHomens = pastaExportacao.resolve(obterNomeFicheiro(homens));
+                validarDestinos(destinoTodos, destinoMulheres, destinoHomens);
+
+                String existentes = listarFicheirosExistentes(
+                        destinoTodos, destinoMulheres, destinoHomens);
+                if (!existentes.isEmpty()) {
+                    int substituir = JOptionPane.showConfirmDialog(
+                            this,
+                            "Estes ficheiros já existem. Queres substituí-los?\n" + existentes,
+                            "Confirmar substituição",
+                            JOptionPane.YES_NO_OPTION,
+                            JOptionPane.WARNING_MESSAGE);
+                    if (substituir != JOptionPane.YES_OPTION) {
+                        return;
+                    }
+                }
+
+                Files.createDirectories(pastaExportacao);
+                Escrita escrita = new Escrita();
+                escrita.escrever(modeloTabela.getPessoas(), destinoTodos);
+                escrita.escrever(genero.getMulheres(), destinoMulheres);
+                escrita.escrever(genero.getHomens(), destinoHomens);
+                alteracoesNaoGuardadas = false;
+                estado.setText("Exportação concluída para: " + pastaExportacao);
+                return;
+            } catch (IllegalArgumentException e) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Destino inválido: " + e.getMessage(),
+                        "Não foi possível exportar",
+                        JOptionPane.ERROR_MESSAGE);
+            } catch (IOException e) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "A exportação não ficou completa. Alguns ficheiros podem já ter sido escritos.\n"
+                                + e.getMessage(),
+                        "Erro ao exportar",
+                        JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+        }
+    }
+
+    private void escolherPasta(JTextField campo) {
+        JFileChooser seletor = new JFileChooser();
+        seletor.setDialogTitle("Escolher pasta de exportação");
+        seletor.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        File pastaAtual = new File(campo.getText());
+        if (pastaAtual.isDirectory()) {
+            seletor.setCurrentDirectory(pastaAtual);
+        }
+        if (seletor.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            campo.setText(seletor.getSelectedFile().getAbsolutePath());
+        }
+    }
+
+    private Path obterPastaDestino(JTextField campo) {
+        String caminho = campo.getText().trim();
+        if (caminho.isEmpty()) {
+            throw new IllegalArgumentException("Indica a pasta de destino.");
+        }
+        return Paths.get(caminho).toAbsolutePath().normalize();
+    }
+
+    private String obterNomeFicheiro(JTextField campo) {
+        String nome = campo.getText().trim();
+        if (nome.isEmpty()) {
+            throw new IllegalArgumentException("Indica um nome para cada ficheiro.");
+        }
+        Path caminho = Paths.get(nome);
+        if (caminho.isAbsolute() || caminho.getNameCount() != 1
+                || ".".equals(nome) || "..".equals(nome)) {
+            throw new IllegalArgumentException(
+                    "Indica apenas o nome do ficheiro, sem pastas.");
+        }
+        return nome;
+    }
+
+    private void validarDestinos(Path todos, Path mulheres, Path homens) {
+        if (mesmoFicheiro(todos, mulheres)
+                || mesmoFicheiro(todos, homens)
+                || mesmoFicheiro(mulheres, homens)) {
+            throw new IllegalArgumentException(
+                    "Cada conjunto tem de ser guardado num ficheiro diferente.");
+        }
+        if (ficheiroCarregado != null
+                && (mesmoFicheiro(todos, ficheiroCarregado)
+                || mesmoFicheiro(mulheres, ficheiroCarregado)
+                || mesmoFicheiro(homens, ficheiroCarregado))) {
+            throw new IllegalArgumentException(
+                    "Não podes substituir o ficheiro de entrada durante a exportação.");
+        }
+    }
+
+    private boolean mesmoFicheiro(Path primeiro, Path segundo) {
+        return primeiro.toString().equalsIgnoreCase(segundo.toString());
+    }
+
+    private String listarFicheirosExistentes(Path... destinos) {
+        StringBuilder existentes = new StringBuilder();
+        for (Path destino : destinos) {
+            if (Files.exists(destino)) {
+                existentes.append(destino).append(System.lineSeparator());
+            }
+        }
+        return existentes.toString();
+    }
+
+    private void atualizarSeparacao() {
+        if (genero != null) {
+            genero.organizar(modeloTabela.getPessoas());
+            atualizarTabelasGenero();
+        }
+    }
+
+    private void atualizarTabelasGenero() {
+        if (genero == null) {
+            return;
+        }
+        modeloMulheres.setPessoas(genero.getMulheres());
+        modeloHomens.setPessoas(genero.getHomens());
+        modeloNaoClassificadas.setPessoas(genero.getNaoClassificadas());
+    }
+
+    private void limparSeparacao() {
+        genero = null;
+        modeloMulheres.setPessoas(new ListaPessoas());
+        modeloHomens.setPessoas(new ListaPessoas());
+        modeloNaoClassificadas.setPessoas(new ListaPessoas());
+        vistas.setEnabledAt(1, false);
+        vistas.setEnabledAt(2, false);
+        vistas.setSelectedIndex(0);
     }
 
     private void prepararBotaoAcao(JButton botao) {
@@ -217,6 +473,10 @@ public class TP3App extends JFrame {
         public void setPessoas(ListaPessoas pessoas) {
             this.pessoas = pessoas;
             fireTableDataChanged();
+        }
+
+        public ListaPessoas getPessoas() {
+            return pessoas;
         }
 
         public void adicionarPessoa(Pessoa pessoa) {
