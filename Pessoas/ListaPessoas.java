@@ -1,5 +1,8 @@
 package Pessoas;
+
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 
 public class ListaPessoas {
     private ArrayList<Pessoa> pessoas;
@@ -9,6 +12,9 @@ public class ListaPessoas {
     }
 
     public void adicionarPessoa(Pessoa pessoa) {
+        if (pessoa == null) {
+            throw new IllegalArgumentException("A pessoa não pode ser nula.");
+        }
         pessoas.add(pessoa);
     }
 
@@ -30,7 +36,17 @@ public class ListaPessoas {
     }
 
     public ArrayList<Pessoa> getPessoas() {
-        return pessoas;
+        return new ArrayList<>(pessoas);
+    }
+
+    public void ordenarPorNome() {
+        Collections.sort(pessoas, Comparator.comparing(
+                Pessoa::getNome,
+                Comparator.nullsFirst(String.CASE_INSENSITIVE_ORDER)));
+    }
+
+    public boolean removerPessoa(Pessoa pessoa) {
+        return pessoas.remove(pessoa);
     }
 
     public void listarPessoas() {

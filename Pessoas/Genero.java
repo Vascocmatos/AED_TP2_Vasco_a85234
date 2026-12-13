@@ -1,16 +1,19 @@
 package Pessoas;
 
-import java.io.DataOutputStream;
-import java.io.FileOutputStream;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Locale;
 import java.util.List;
+import java.util.Locale;
+
+import R_W.Escrita;
 
 public class Genero {
     private ListaPessoas mulheres;
@@ -23,11 +26,14 @@ public class Genero {
         mulheres = new ListaPessoas();
         homens = new ListaPessoas();
         naoClassificadas = new ListaPessoas();
-        nomesFemininos = lerNomes(Paths.get("Pessoas", "listas", "feminino_limpo.txt"));
-        nomesMasculinos = lerNomes(Paths.get("Pessoas", "listas", "masculino_limpo.txt"));
+        nomesFemininos = lerNomes("/Pessoas/listas/feminino_limpo.txt");
+        nomesMasculinos = lerNomes("/Pessoas/listas/masculino_limpo.txt");
     }
 
     public void organizar(ListaPessoas pessoas) {
+        if (pessoas == null) {
+            throw new IllegalArgumentException("A lista de pessoas não pode ser nula.");
+        }
         mulheres = new ListaPessoas();
         homens = new ListaPessoas();
         naoClassificadas = new ListaPessoas();
@@ -38,6 +44,11 @@ public class Genero {
     }
 
     public String adicionarPessoa(Pessoa pessoa) {
+        if (pessoa == null || pessoa.getPrimeiroNome() == null
+                || pessoa.getPrimeiroNome().trim().isEmpty()) {
+            throw new IllegalArgumentException("A pessoa tem de ter um primeiro nome.");
+        }
+
         String primeiroNome = pessoa.getPrimeiroNome().toLowerCase(Locale.ROOT);
         boolean nomeMasculino = pesquisaBinaria(nomesMasculinos, primeiroNome);
         boolean nomeFeminino = pesquisaBinaria(nomesFemininos, primeiroNome);
@@ -67,38 +78,32 @@ public class Genero {
     }
 
     public void gravarListas() throws IOException {
-        Files.createDirectories(Paths.get("output"));
-        gravarLista(mulheres, Paths.get("output", "mulheres.bin"));
-        gravarLista(homens, Paths.get("output", "homens.bin"));
+        gravarListas(Paths.get("output"));
     }
 
-    private void gravarLista(ListaPessoas lista, Path ficheiro) throws IOException {
-        try (DataOutputStream out = new DataOutputStream(new FileOutputStream(ficheiro.toFile()))) {
-            for (Pessoa pessoa : lista.getPessoas()) {
-                String[] partesData = pessoa.getDataNascimento().split("/");
-                int dia = Integer.parseInt(partesData[0]);
-                int mes = Integer.parseInt(partesData[1]);
-                int ano = Integer.parseInt(partesData[2]);
-                int numero = Integer.parseInt(pessoa.getNumero());
-
-                out.writeUTF(pessoa.getNome());
-                out.writeByte(dia);
-                out.writeByte(mes);
-                out.writeShort(ano);
-                out.writeInt(numero);
-            }
-        } catch (NumberFormatException e) {
-            throw new IOException("Dados inválidos ao gravar uma lista binária.", e);
-        }
+    public void gravarListas(Path diretorio) throws IOException {
+        Files.createDirectories(diretorio);
+        Escrita escrita = new Escrita();
+        escrita.escrever(mulheres, diretorio.resolve("mulheres.bin"));
+        escrita.escrever(homens, diretorio.resolve("homens.bin"));
     }
 
-    private List<String> lerNomes(Path ficheiro) throws IOException {
+    private List<String> lerNomes(String recurso) throws IOException {
         List<String> nomes = new ArrayList<>();
 
-        for (String linha : Files.readAllLines(ficheiro, StandardCharsets.UTF_8)) {
-            String nome = linha.trim();
-            if (!nome.isEmpty() && !nome.endsWith(":")) {
-                nomes.add(nome.toLowerCase(Locale.ROOT));
+        InputStream fluxo = Genero.class.getResourceAsStream(recurso);
+        if (fluxo == null) {
+            throw new IOException("Não foi encontrado o recurso de nomes: " + recurso);
+        }
+
+        try (BufferedReader leitor = new BufferedReader(
+                new InputStreamReader(fluxo, StandardCharsets.UTF_8))) {
+            String linha;
+            while ((linha = leitor.readLine()) != null) {
+                String nome = linha.trim();
+                if (!nome.isEmpty() && !nome.endsWith(":")) {
+                    nomes.add(nome.toLowerCase(Locale.ROOT));
+                }
             }
         }
 
