@@ -40,7 +40,7 @@ Encapsula a coleção de pessoas numa `ArrayList<Pessoa>`. Implementa as operaç
 
 Cria e mantém três listas: mulheres, homens e pessoas não classificadas.
 Inicialmente lê os ficheiros de nomes femininos e masculinos existentes em
-`Pessoas/listas`. A divisão é feita pelo primeiro nome: é verificado o primeiro nome de cada pessoa e dependendo da terminaçãosão `a` e `o` é guardado como mulher ou homem. No caso de nomes incomuns que nao acabam em `a` e `o` é verificado atravez de uma lista de nomes em que lista o nome avaliado se iria encaixar. Quando não há correspondência, a pessoa fica na lista de não classificadas.
+`Pessoas/listas`. A divisão é feita pelo primeiro nome: é verificado o primeiro nome de cada pessoa e dependendo da terminação `a` e `o` é guardado como mulher ou homem. No caso de nomes incomuns que nao acabam em `a` e `o` é verificado atravez de uma lista de nomes, essa lista contem as exceções que poderiam escapar à primeira deteção. Quando não há correspondência, a pessoa fica na lista de não classificadas.
 
 Também grava as listas de mulheres e homens em dois ficheiros binarios distintos. `output/mulheres.bin` e `output/homens.bin`.
 
@@ -86,6 +86,7 @@ distribui as pessoas pelas listas correspondentes. `DataNascimento`, e a separa�
    cria um objeto `Pessoa`.
 5. A lista é entregue a `Genero`, que cria as listas de mulheres, homens e não
    classificadas.
+6. Por fim é possivel imprimir as listas em ficheiros binários na pasta output
 
 ### Menu principal
 
@@ -138,8 +139,7 @@ como no momento da inserção manual de uma pessoa.
 | 1 000 000 000 | │ | 1 000 000 000 | 30 |
 
 Quando um nome aparece nas listas masculina e feminina, a correspondência
-masculina tem prioridade (por exemplo "Zoé"). Se o nome não existir em nenhuma lista nem terminar
-em `a` ou `o`, a pessoa é inserida na lista de não classificadas e o programa
+masculina tem prioridade (por exemplo "Zoé"). Se o nome não existir em nenhuma lista nem terminar em `a` ou `o`, a pessoa é inserida na lista de não classificadas e o programa
 informa imediatamente o utilizador durante a inserção.
 
 ## 3. Estrutura do Ficheiro
@@ -151,6 +151,21 @@ O ficheiro `input/dados.txt` é um ficheiro UTF-8 auxiliar, usado como origem. C
 1. nome completo;
 2. data de nascimento no formato `DD/MM/AAAA`;
 3. número identificador.
+
+```txt
+Maria Rita Amparo
+12/03/2000
+289800100
+Pedro Adão Silva
+23/01/1991
+923456722
+Joana Maria Guimarães
+14/09/1945
+234152145
+Rui Bacelar dos Santos
+23/12/1974
+251321987
+```
 
 
 ### Ficheiro binário utilizado
@@ -195,19 +210,15 @@ Os ficheiros gerados pela opção **Imprimir** ficam na pasta `output`.
 
 ## 5. output
 
-Da mesma forma que os dados sao lidos também sao impessos nos ficheiros de saida. Ou seja a estrutura dos dados irá ser dois bytes a definir o tamanho do nome da pessoa e de seguida os repetivos numero de bytes a contar o ASCII de cada caracter do nome. A seguir o dia e mês guardados num byte com o ano guardado em dois (short) e por fim o numero de telefone guardado em 4 bytes (int).
+Da mesma forma que os dados sao lidos também sao impessos nos ficheiros de saida. Ou seja a estrutura dos dados irá ser dois bytes a definir o tamanho do nome da pessoa e de seguida os repetivos numero de bytes com o ASCII de cada caracter do nome. A seguir o dia e mês guardados num byte com o ano guardado em dois (short) e por fim o numero de telefone guardado em 4 bytes (int).
 
 ## 6. Observações Finais
 
 As listas de nomes femininos e masculinos foram obtidas a partir de listas
-externas de nomes no IRN (Instituro Nacional de Registos) e preparadas com `LimparListas`. A aplicação
-combina essas listas com as terminações mais comuns dos primeiros nomes, mas
-mantém uma lista de não classificadas para evitar atribuições arbitrárias
-quando não existe informação suficiente.
+externas de nomes no IRN (Instituro Nacional de Registos) e preparadas com `LimparListas`.
 
-O uso de `ArrayList` permite inserir e percorrer os registos de forma simples,
-mantendo a ordem original. A validação centralizada em `DataNascimento` evita
+A validação da `DataNascimento` evita
 que datas inválidas sejam aceites tanto na leitura dos ficheiros como na
 inserção manual.
 
-Foi utilizado um repositório git na platagorma github para controlo de versão e para a criação dos ficheiros ConversorBinario e a estrutura base markdown do README atravez do copilot e das IA integradas no vscode.
+Foi utilizado um repositório git na plataforma github para controlo de versão e para a criação dos ficheiros ConversorBinario, LimparListas e a estrutura base markdown do README atravez do copilot e das IA integradas no vscode.
