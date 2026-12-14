@@ -39,6 +39,8 @@ public class TP3App extends JFrame {
     private final TabelaPessoasModel modeloMulheres = new TabelaPessoasModel();
     private final TabelaPessoasModel modeloHomens = new TabelaPessoasModel();
     private final TabelaPessoasModel modeloNaoClassificadas = new TabelaPessoasModel();
+    private final TabelaPessoasModel modeloMaiores = new TabelaPessoasModel();
+    private final TabelaPessoasModel modeloMenores = new TabelaPessoasModel();
     private final JTabbedPane vistas = new JTabbedPane();
     private final Leitura leitura = new Leitura();
     private boolean alteracoesNaoGuardadas;
@@ -103,10 +105,14 @@ public class TP3App extends JFrame {
         JTable tabelaMulheres = new JTable(modeloMulheres);
         JTable tabelaHomens = new JTable(modeloHomens);
         JTable tabelaNaoClassificadas = new JTable(modeloNaoClassificadas);
+        JTable tabelaMaiores = new JTable(modeloMaiores);
+        JTable tabelaMenores = new JTable(modeloMenores);
         tabelaTodos.setFillsViewportHeight(true);
         tabelaMulheres.setFillsViewportHeight(true);
         tabelaHomens.setFillsViewportHeight(true);
         tabelaNaoClassificadas.setFillsViewportHeight(true);
+        tabelaMaiores.setFillsViewportHeight(true);
+        tabelaMenores.setFillsViewportHeight(true);
 
         JScrollPane vistaMulheres = new JScrollPane(tabelaMulheres);
         vistaMulheres.setBorder(BorderFactory.createTitledBorder("Mulheres"));
@@ -119,6 +125,8 @@ public class TP3App extends JFrame {
         vistas.addTab("Todos", new JScrollPane(tabelaTodos));
         vistas.addTab("Mulheres e homens", tabelasGenero);
         vistas.addTab("Não classificados", new JScrollPane(tabelaNaoClassificadas));
+        vistas.addTab("Maiores de 18 anos", new JScrollPane(tabelaMaiores));
+        vistas.addTab("Menores de 18 anos", new JScrollPane(tabelaMenores));
         vistas.setEnabledAt(1, false);
         vistas.setEnabledAt(2, false);
 
@@ -165,6 +173,7 @@ public class TP3App extends JFrame {
         try {
             ListaPessoas carregadas = leitura.leitura(caminho);
             modeloTabela.setPessoas(carregadas);
+            atualizarTabelasIdade();
             limparSeparacao();
             ficheiroCarregado = Paths.get(caminho).toAbsolutePath().normalize();
             alteracoesNaoGuardadas = false;
@@ -220,6 +229,7 @@ public class TP3App extends JFrame {
                     genero.adicionarPessoa(pessoa);
                 }
                 modeloTabela.adicionarPessoa(pessoa);
+                atualizarTabelasIdade();
                 atualizarTabelasGenero();
                 alteracoesNaoGuardadas = true;
                 estado.setText("Pessoa adicionada (ainda não gravada). Total: "
@@ -238,6 +248,7 @@ public class TP3App extends JFrame {
 
     private void ordenarPorNome() {
         modeloTabela.ordenarPorNome();
+        atualizarTabelasIdade();
         atualizarSeparacao();
         if (modeloTabela.getRowCount() > 1) {
             alteracoesNaoGuardadas = true;
@@ -248,6 +259,7 @@ public class TP3App extends JFrame {
 
     private void ordenarPorDataNascimento() {
         modeloTabela.ordenarPorDataNascimento();
+        atualizarTabelasIdade();
         atualizarSeparacao();
         if (modeloTabela.getRowCount() > 1) {
             alteracoesNaoGuardadas = true;
@@ -445,6 +457,16 @@ public class TP3App extends JFrame {
         modeloMulheres.setPessoas(genero.getMulheres());
         modeloHomens.setPessoas(genero.getHomens());
         modeloNaoClassificadas.setPessoas(genero.getNaoClassificadas());
+    }
+
+    private void atualizarTabelasIdade() {
+        ListaPessoas pessoas = modeloTabela.getPessoas();
+        ListaPessoas maiores = pessoas.maioresDeIdade();
+        ListaPessoas menores = pessoas.menoresDeIdade();
+        modeloMaiores.setPessoas(maiores);
+        modeloMenores.setPessoas(menores);
+        vistas.setTitleAt(3, "Maiores de 18 anos (" + maiores.tamanho() + ")");
+        vistas.setTitleAt(4, "Menores de 18 anos (" + menores.tamanho() + ")");
     }
 
     private void limparSeparacao() {

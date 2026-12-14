@@ -50,8 +50,27 @@ public class ListaPessoas {
                 pessoa -> DataNascimento.converter(pessoa.getDataNascimento())));
     }
 
+    public ListaPessoas maioresDeIdade() {
+        return filtrarPorIdade(true);
+    }
+
+    public ListaPessoas menoresDeIdade() {
+        return filtrarPorIdade(false);
+    }
+
     public boolean removerPessoa(Pessoa pessoa) {
         return pessoas.remove(pessoa);
+    }
+
+    private ListaPessoas filtrarPorIdade(boolean maiorDeIdade) {
+        ListaPessoas resultado = new ListaPessoas();
+        for (Pessoa pessoa : pessoas) {
+            if ((maiorDeIdade && pessoa.getIdade() >= 18)
+                    || (!maiorDeIdade && pessoa.getIdade() < 18)) {
+                resultado.adicionarPessoa(pessoa);
+            }
+        }
+        return resultado;
     }
 
     public void listarPessoas() {
