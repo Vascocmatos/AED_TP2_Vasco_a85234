@@ -28,7 +28,7 @@ public class ConversorBinario {
                 int[] partesData = converterData(data);
                 int numero = converterNumero(numeroTexto);
 
-                escritor.writeUTF(nome);.
+                escritor.writeUTF(nome);
                 escritor.writeByte(partesData[0]);
                 escritor.writeByte(partesData[1]);
                 escritor.writeShort(partesData[2]);
